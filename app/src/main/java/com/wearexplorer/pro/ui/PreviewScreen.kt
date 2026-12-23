@@ -87,11 +87,12 @@ private fun AudioPlayer(path: String) {
                         }
                     }
                 },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(24.dp),
             ) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(16.dp))
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (playing) "暂停" else "播放", fontSize = 13.sp)
+                Text(if (playing) "暂停" else "播放", fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

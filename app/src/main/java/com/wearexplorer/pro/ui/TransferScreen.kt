@@ -57,7 +57,7 @@ fun TransferScreen(
             }
         }
         item {
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FlatChip(if (running) "关闭服务" else "开启服务",
                     if (running) Icons.Rounded.Stop else Icons.Rounded.CloudDownload,
                     accent = !running, onClick = onToggle)

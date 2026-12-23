@@ -12,6 +12,9 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -104,29 +107,102 @@ fun FlatChip(
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.heightIn(min = 36.dp).clickable(onClick = onClick),
         color = if (accent) Flat.Accent else Flat.Surface,
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, if (accent) Flat.Accent else Flat.Border),
     ) {
         Row(
-            Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             if (icon != null) {
-                Icon(icon, null, Modifier.size(14.dp), tint = if (accent) Flat.Bg else Flat.Accent)
+                Icon(icon, null, Modifier.size(15.dp), tint = if (accent) Flat.Bg else Flat.Accent)
                 Spacer(Modifier.width(4.dp))
             }
             Text(
                 label,
                 color = if (accent) Flat.Bg else Flat.Text,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
         }
     }
+}
+
+/** Large, easy-to-hit round button for a 240dp round watch face (46dp tall). */
+@Composable
+fun FlatButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    accent: Boolean = false,
+    danger: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val bg = when {
+        danger -> Flat.Danger
+        accent -> Flat.Accent
+        else -> Flat.Surface
+    }
+    val fg = if (danger || accent) Flat.Bg else Flat.Text
+    val border = when {
+        danger -> Flat.Danger
+        accent -> Flat.Accent
+        else -> Flat.Border
+    }
+    Surface(
+        modifier = modifier.height(46.dp).clickable(onClick = onClick),
+        color = bg,
+        shape = RoundedCornerShape(23.dp),
+        border = BorderStroke(1.dp, border),
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (icon != null) {
+                Icon(icon, null, Modifier.size(18.dp), tint = if (danger) Flat.Bg else if (accent) Flat.Bg else Flat.Accent)
+                Spacer(Modifier.width(5.dp))
+            }
+            Text(
+                label,
+                color = fg,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** Edge-swipe from the left rim to go back, for screens that are not a scrolling list. */
+@Composable
+fun EdgeBackBox(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier.fillMaxSize().pointerInput(Unit) {
+            var startX = 0f
+            var fired = false
+            detectHorizontalDragGestures(
+                onDragStart = { startX = it.x; fired = false },
+                onHorizontalDrag = { change, delta ->
+                    if (!fired && startX < size.width * 0.30f && delta > 0 &&
+                        change.position.x - startX > size.width * 0.22f) {
+                        fired = true
+                        change.consume()
+                        MainActivity.onBackRequest?.invoke()
+                    }
+                },
+            )
+        },
+        content = content,
+    )
 }
 
 @Composable
@@ -139,22 +215,22 @@ fun Header(
     onAction: (() -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Rounded.ArrowBack, "返回", Modifier.size(20.dp), tint = Flat.Accent)
+            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Rounded.ArrowBack, "返回", Modifier.size(22.dp), tint = Flat.Accent)
             }
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(2.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Flat.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, fontSize = 11.sp, color = Flat.Muted, maxLines = 1)
         }
         if (actionIcon != null && onAction != null) {
-            IconButton(onClick = onAction, modifier = Modifier.size(32.dp)) {
-                Icon(actionIcon, actionLabel ?: "切换视图", Modifier.size(19.dp), tint = Flat.Accent)
+            IconButton(onClick = onAction, modifier = Modifier.size(40.dp)) {
+                Icon(actionIcon, actionLabel ?: "切换视图", Modifier.size(22.dp), tint = Flat.Accent)
             }
         }
     }
@@ -189,21 +265,7 @@ fun FlatList(
     val screenMin = minOf(LocalConfiguration.current.screenWidthDp, LocalConfiguration.current.screenHeightDp)
     val side = horizontalPadding ?: (screenMin * 0.10f).dp
     val edge = (screenMin * 0.15f).dp
-    Box(Modifier.fillMaxSize().pointerInput(Unit) {
-        var startX = 0f
-        var fired = false
-        detectHorizontalDragGestures(
-            onDragStart = { startX = it.x; fired = false },
-            onHorizontalDrag = { change, delta ->
-                if (!fired && startX < size.width * 0.30f && delta > 0 &&
-                    change.position.x - startX > size.width * 0.22f) {
-                    fired = true
-                    change.consume()
-                    MainActivity.onBackRequest?.invoke()
-                }
-            },
-        )
-    }) {
+    EdgeBackBox {
         val info = listState.layoutInfo
         val firstSize = info.visibleItemsInfo.firstOrNull()?.size ?: 1
         val pos = listState.firstVisibleItemIndex +

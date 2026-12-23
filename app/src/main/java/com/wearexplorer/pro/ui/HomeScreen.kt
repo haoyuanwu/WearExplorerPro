@@ -44,7 +44,7 @@ fun HomeScreen(
     val state = rememberLazyListState()
     FlatList(state) {
         item {
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Explorer", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Flat.Text)
                 Spacer(Modifier.width(8.dp))
                 ProBadge()
@@ -89,7 +89,7 @@ fun HomeScreen(
             Category.APK to Icons.Rounded.Android,
         )
         item {
-            Text("分类", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Flat.Muted, modifier = Modifier.padding(start = 20.dp))
+            Text("分类", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Flat.Muted, modifier = Modifier.padding(start = 4.dp))
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

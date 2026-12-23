@@ -3,6 +3,7 @@ package com.wearexplorer.pro.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -55,24 +56,26 @@ fun DetailScreen(
             }
         }
         item {
-            Text("操作", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Flat.Muted, modifier = Modifier.padding(start = 20.dp))
+            Text("操作", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Flat.Muted, modifier = Modifier.padding(start = 4.dp))
         }
         item {
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlatChip("打开", Icons.Rounded.OpenInNew, accent = true, onClick = onOpen)
-                if (!entry.isDir && isMedia(entry.name)) FlatChip("预览", Icons.Rounded.PlayArrow, onClick = onOpen)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlatButton("打开", Modifier.weight(1f), icon = Icons.Rounded.OpenInNew, accent = true, onClick = onOpen)
+                if (!entry.isDir && isMedia(entry.name)) {
+                    FlatButton("预览", Modifier.weight(1f), icon = Icons.Rounded.PlayArrow, onClick = onOpen)
+                }
             }
         }
         item {
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlatChip("重命名", Icons.Rounded.Edit, onClick = onRename)
-                FlatChip("复制", Icons.Rounded.ContentCopy, onClick = onCopy)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlatButton("重命名", Modifier.weight(1f), icon = Icons.Rounded.Edit, onClick = onRename)
+                FlatButton("复制", Modifier.weight(1f), icon = Icons.Rounded.ContentCopy, onClick = onCopy)
             }
         }
         item {
-            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlatChip("移动", Icons.Rounded.DriveFileMove, onClick = onMove)
-                FlatChip("删除", Icons.Rounded.Delete, onClick = onDelete)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlatButton("移动", Modifier.weight(1f), icon = Icons.Rounded.DriveFileMove, onClick = onMove)
+                FlatButton("删除", Modifier.weight(1f), icon = Icons.Rounded.Delete, danger = true, onClick = onDelete)
             }
         }
     }

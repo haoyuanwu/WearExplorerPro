@@ -65,7 +65,7 @@ fun BrowserScreen(
         )
     }
     val chips: @Composable () -> Unit = {
-        Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FlatChip("${sortMode.label}", Icons.Rounded.Sort, onClick = onSort)
             if (canCreateDir) FlatChip("新建目录", Icons.Rounded.Add, onClick = onCreateDir)
         }

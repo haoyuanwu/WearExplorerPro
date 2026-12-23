@@ -1,6 +1,7 @@
 package com.wearexplorer.pro.ui
 
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,20 +38,27 @@ fun InputScreen(
                 value = value,
                 onValueChange = { value = it },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
                 label = { Text("名称", fontSize = 12.sp) },
             )
         }
         item {
-            Row(Modifier.padding(horizontal = 20.dp)) {
-                FlatChip("确定", accent = true, onClick = { if (value.isNotBlank()) onConfirm(value.trim()) })
-                Spacer(Modifier.width(8.dp))
-                FlatChip("取消", onClick = onBack)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlatButton("取消", Modifier.weight(1f), onClick = onBack)
+                FlatButton("确定", Modifier.weight(1f), accent = true, onClick = {
+                    if (value.isNotBlank()) onConfirm(value.trim())
+                })
             }
         }
         item {
-            Text("提示：点击输入框唤起手表键盘", fontSize = 11.sp, color = Flat.Muted, modifier = Modifier.padding(start = 20.dp))
+            Text(
+                "点输入框唤起键盘",
+                fontSize = 11.sp,
+                color = Flat.Muted,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         item { Spacer(Modifier.height(4.dp)) }
     }

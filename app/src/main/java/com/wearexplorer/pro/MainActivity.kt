@@ -327,31 +327,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            is Screen.ConfirmDelete -> {
-                val state = androidx.compose.foundation.lazy.rememberLazyListState()
-                com.wearexplorer.pro.ui.FlatList(state) {
-                    item {
-                        com.wearexplorer.pro.ui.Header("确认删除", onBack = { back() })
-                    }
-                    item {
-                        com.wearexplorer.pro.ui.FlatCard {
-                            androidx.compose.material3.Text("删除「${s.entry.name}」？", fontSize = 14.sp, color = com.wearexplorer.pro.ui.Flat.Text)
-                            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-                            androidx.compose.material3.Text("此操作不可撤销", fontSize = 11.sp, color = com.wearexplorer.pro.ui.Flat.Muted)
-                        }
-                    }
-                    item {
-                        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                            com.wearexplorer.pro.ui.FlatChip("删除", accent = true, onClick = {
-                                FileRepository.delete(s.entry)
-                                    .onSuccess { toast("已删除"); refresh(); back(); back() }
-                                    .onFailure { toast(it.message ?: "删除失败") }
-                            })
-                            com.wearexplorer.pro.ui.FlatChip("取消", onClick = { back() })
-                        }
-                    }
-                }
-            }
+            is Screen.ConfirmDelete -> com.wearexplorer.pro.ui.ConfirmDeleteScreen(
+                name = s.entry.name,
+                isDir = s.entry.isDir,
+                onCancel = { back() },
+                onConfirm = {
+                    FileRepository.delete(s.entry)
+                        .onSuccess { toast("已删除"); refresh(); back(); back() }
+                        .onFailure { toast(it.message ?: "删除失败") }
+                },
+            )
         }
     }
 
