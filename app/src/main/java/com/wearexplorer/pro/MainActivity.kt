@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Bundle
 import android.provider.Settings
 import android.view.MotionEvent
@@ -78,6 +79,14 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { }
 
+    /** Bumped on every resume so Compose can re-check permissions after returning from Settings. */
+    private var resumeTick by mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        resumeTick++
+    }
+
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_SCROLL) {
             val d = event.getAxisValue(MotionEvent.AXIS_SCROLL).takeIf { it != 0f }
@@ -111,6 +120,31 @@ class MainActivity : ComponentActivity() {
         }
         val missing = perms.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
+    }
+
+    private fun hasAllFilesAccess(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+
+    private fun openAllFilesAccessSettings() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val pkg = Uri.parse("package:$packageName")
+        val candidates = listOf(
+            Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg),
+            Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg),
+        )
+        for (intent in candidates) {
+            if (runCatching { startActivity(intent) }.isSuccess) return
+        }
+        toast("无法打开「所有文件访问」设置页")
+    }
+
+    /** File mutations on Android 11+ need MANAGE_EXTERNAL_STORAGE; guide there when missing. */
+    private fun ensureAllFilesAccess(): Boolean {
+        if (hasAllFilesAccess()) return true
+        toast("请先开启「所有文件访问」")
+        openAllFilesAccessSettings()
+        return false
     }
 
     private fun openFile(entry: FileEntry) {
@@ -159,6 +193,8 @@ class MainActivity : ComponentActivity() {
         val prefs = remember { getSharedPreferences("wear_explorer", MODE_PRIVATE) }
         var gridView by remember { mutableStateOf(prefs.getBoolean("grid_view", false)) }
         var revision by remember { mutableIntStateOf(0) }
+        val resume = resumeTick
+        val allFilesAccess = remember(resume) { hasAllFilesAccess() }
 
         val server = remember { TransferServer.get(this) }
         var transferStatus by remember { mutableStateOf(server.statusText) }
@@ -224,6 +260,11 @@ class MainActivity : ComponentActivity() {
         when (val s = screen) {
             Screen.Home -> HomeScreen(
                 storage = FileRepository.storageInfo(),
+                allFilesAccess = allFilesAccess,
+                onRequestAllFilesAccess = {
+                    if (allFilesAccess) toast("已开启「所有文件访问」")
+                    else openAllFilesAccessSettings()
+                },
                 onOpenRoot = { navigate(Screen.Browser(FileRepository.rootPath)) },
                 onCategory = { navigate(Screen.Browser(FileRepository.rootPath, it)) },
                 onTransfer = {
@@ -250,6 +291,11 @@ class MainActivity : ComponentActivity() {
                     sortMode = sortMode,
                     canCreateDir = s.category == null,
                     gridView = gridView,
+                    allFilesAccess = allFilesAccess,
+                    onRequestAllFilesAccess = {
+                        if (allFilesAccess) toast("已开启「所有文件访问」")
+                        else openAllFilesAccessSettings()
+                    },
                     onToggleView = {
                         gridView = !gridView
                         prefs.edit().putBoolean("grid_view", gridView).apply()
@@ -261,7 +307,11 @@ class MainActivity : ComponentActivity() {
                         val modes = SortMode.entries
                         sortMode = modes[(modes.indexOf(sortMode) + 1) % modes.size]
                     },
-                    onCreateDir = { navigate(Screen.Input("新建目录", "", InputAction.CreateDir(s.path))) },
+                    onCreateDir = {
+                        if (ensureAllFilesAccess()) {
+                            navigate(Screen.Input("新建目录", "", InputAction.CreateDir(s.path)))
+                        }
+                    },
                 )
             }
 
@@ -273,10 +323,14 @@ class MainActivity : ComponentActivity() {
                     else if (isMedia(s.entry.name)) navigate(Screen.Preview(s.entry))
                     else openFile(s.entry)
                 },
-                onRename = { navigate(Screen.Input("重命名", s.entry.name, InputAction.Rename(s.entry))) },
-                onCopy = { navigate(Screen.Target(s.entry, false)) },
-                onMove = { navigate(Screen.Target(s.entry, true)) },
-                onDelete = { navigate(Screen.ConfirmDelete(s.entry)) },
+                onRename = {
+                    if (ensureAllFilesAccess()) {
+                        navigate(Screen.Input("重命名", s.entry.name, InputAction.Rename(s.entry)))
+                    }
+                },
+                onCopy = { if (ensureAllFilesAccess()) navigate(Screen.Target(s.entry, false)) },
+                onMove = { if (ensureAllFilesAccess()) navigate(Screen.Target(s.entry, true)) },
+                onDelete = { if (ensureAllFilesAccess()) navigate(Screen.ConfirmDelete(s.entry)) },
             )
 
             is Screen.Preview -> PreviewScreen(s.entry, onBack = { back() })
@@ -302,12 +356,14 @@ class MainActivity : ComponentActivity() {
                 initial = s.initial,
                 onBack = { back() },
                 onConfirm = { name ->
-                    val result = when (val a = s.action) {
-                        is InputAction.CreateDir -> FileRepository.createDir(a.parent, name)
-                        is InputAction.Rename -> FileRepository.rename(a.entry, name)
+                    if (ensureAllFilesAccess()) {
+                        val result = when (val a = s.action) {
+                            is InputAction.CreateDir -> FileRepository.createDir(a.parent, name)
+                            is InputAction.Rename -> FileRepository.rename(a.entry, name)
+                        }
+                        result.onSuccess { toast("完成：$name"); refresh(); back() }
+                            .onFailure { toast(it.message ?: "操作失败") }
                     }
-                    result.onSuccess { toast("完成：$name"); refresh(); back() }
-                        .onFailure { toast(it.message ?: "操作失败") }
                 },
             )
 
@@ -321,9 +377,11 @@ class MainActivity : ComponentActivity() {
                     "当前父目录" to (java.io.File(s.entry.path).parent ?: root),
                 ).distinctBy { it.second }
                 SelectTargetScreen(targets, onBack = { back() }) { dest ->
-                    val result = if (s.move) FileRepository.move(s.entry, dest) else FileRepository.copy(s.entry, dest)
-                    result.onSuccess { toast(if (s.move) "已移动" else "已复制"); refresh(); back(); back() }
-                        .onFailure { toast(it.message ?: "操作失败") }
+                    if (ensureAllFilesAccess()) {
+                        val result = if (s.move) FileRepository.move(s.entry, dest) else FileRepository.copy(s.entry, dest)
+                        result.onSuccess { toast(if (s.move) "已移动" else "已复制"); refresh(); back(); back() }
+                            .onFailure { toast(it.message ?: "操作失败") }
+                    }
                 }
             }
 
@@ -332,9 +390,11 @@ class MainActivity : ComponentActivity() {
                 isDir = s.entry.isDir,
                 onCancel = { back() },
                 onConfirm = {
-                    FileRepository.delete(s.entry)
-                        .onSuccess { toast("已删除"); refresh(); back(); back() }
-                        .onFailure { toast(it.message ?: "删除失败") }
+                    if (ensureAllFilesAccess()) {
+                        FileRepository.delete(s.entry)
+                            .onSuccess { toast("已删除"); refresh(); back(); back() }
+                            .onFailure { toast(it.message ?: "删除失败") }
+                    }
                 },
             )
         }

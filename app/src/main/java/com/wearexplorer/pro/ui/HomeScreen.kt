@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.VideoFile
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +38,8 @@ import com.wearexplorer.pro.model.formatSize
 @Composable
 fun HomeScreen(
     storage: StorageInfo,
+    allFilesAccess: Boolean,
+    onRequestAllFilesAccess: () -> Unit,
     onOpenRoot: () -> Unit,
     onCategory: (Category) -> Unit,
     onTransfer: () -> Unit,
@@ -64,6 +67,25 @@ fun HomeScreen(
                 FlatProgress(storage.usedPercent)
                 Spacer(Modifier.height(8.dp))
                 Text("可用 ${formatSize(storage.freeBytes)} / 共 ${formatSize(storage.totalBytes)}", fontSize = 12.sp, color = Flat.Muted)
+            }
+        }
+
+        if (!allFilesAccess) {
+            item {
+                FlatCard(
+                    onClick = onRequestAllFilesAccess,
+                    color = Flat.DangerDim,
+                    borderColor = Flat.Danger,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Warning, null, Modifier.size(22.dp), tint = Flat.Danger)
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("开启「所有文件访问」", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Flat.Text)
+                            Text("否则无法新建、复制、移动、删除文件 · 点击前往设置", fontSize = 10.sp, lineHeight = 13.sp, color = Flat.Muted)
+                        }
+                    }
+                }
             }
         }
 

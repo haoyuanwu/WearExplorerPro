@@ -25,7 +25,7 @@
 - **文件详情**：完整路径、大小、修改时间。
 
 ### 预览与看图
-- **图片全屏查看**：点击图片直接进入全屏 —— 双指 1~5× 缩放、放大后拖动、双击 2.5× 切换、放大时单击复位、原尺寸单击退出，也支持左边缘右滑返回。
+- **图片全屏查看**：点击图片直接进入全屏 —— **左右滑动切换同目录的上一张 / 下一张图片**（相邻图片跟手滑入、回弹动画，顶部显示 `2 / 5` 页码，相邻图后台预加载）；首张图右滑返回列表；双指 1~5× 缩放、放大后拖动、双击 2.5× 切换、放大时单击复位、原尺寸单击退出。
 - **音频播放**：mp3 / wav / m4a / ogg 内置播放器，带播放 / 暂停。
 - **文本预览**：txt / md / json / xml / csv 等直接看内容。
 
@@ -94,10 +94,13 @@
 | --- | --- |
 | `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` / `READ_MEDIA_AUDIO` | Android 13+ 读取图片、视频、音频分类 |
 | `READ_EXTERNAL_STORAGE`（≤ API 32）/ `WRITE_EXTERNAL_STORAGE`（≤ API 28） | 旧版本读取存储 |
+| `MANAGE_EXTERNAL_STORAGE`（所有文件访问） | Android 11+ 新建目录、重命名、复制、移动、删除任意文件；首页 / 文件列表页会显示引导卡片，点击跳转系统设置开启 |
 | `REQUEST_INSTALL_PACKAGES` | 安装 APK |
 | `INTERNET` / `ACCESS_WIFI_STATE` | 局域网传文件、获取本机 Wi-Fi IP |
 | `POST_NOTIFICATIONS` | 通知 |
 | `WAKE_LOCK` | 传输时保持唤醒 |
+
+**「所有文件访问」权限引导**：Android 11+ 未开启时，首页与文件列表页顶部会显示红色「开启『所有文件访问』」卡片，点击直接跳到系统的「允许访问所有文件」开关；开启后返回应用卡片自动消失。未开启时点击新建目录 / 重命名 / 复制 / 移动 / 删除会自动弹提示并跳转设置，避免静默失败。
 
 所有功能均在本地完成，**不收集、不上传任何数据**。
 
@@ -139,7 +142,7 @@ app/src/main/java/com/wearexplorer/pro/
     ├── BrowserScreen.kt     # 目录/分类浏览（双视图 + 长按菜单）
     ├── DetailScreen.kt      # 文件详情与操作
     ├── PreviewScreen.kt     # 音频播放 / 文本预览（图片转全屏查看）
-    ├── FullImageScreen.kt   # 图片全屏查看（缩放/拖动/手势）
+    ├── FullImageScreen.kt   # 图片全屏查看（左右滑动切换同目录图片、缩放/拖动/手势）
     ├── InputScreen.kt       # 新建目录 / 重命名输入
     ├── TransferScreen.kt    # 手机传文件页（服务开关、状态、已接收文件）
     ├── FileActionSheet.kt   # 长按操作菜单（两列大磁贴）

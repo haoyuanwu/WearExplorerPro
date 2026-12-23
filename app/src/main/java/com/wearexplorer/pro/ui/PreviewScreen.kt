@@ -32,12 +32,17 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.wearexplorer.pro.model.FileEntry
 import java.io.File
+import java.util.Locale
+
+private val IMAGE_EXTS = setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")
 
 @Composable
 fun PreviewScreen(entry: FileEntry, onBack: () -> Unit) {
     val ext = entry.name.substringAfterLast('.', "").lowercase()
-    if (ext in setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")) {
-        FullImageScreen(entry, onBack)
+    if (ext in IMAGE_EXTS) {
+        val pages = remember(entry.path) { galleryFor(entry) }
+        val start = pages.indexOfFirst { it.path == entry.path }.coerceAtLeast(0)
+        FullImageScreen(pages, start, onBack)
     } else {
         val state = rememberLazyListState()
         FlatList(state) {
@@ -57,6 +62,25 @@ fun PreviewScreen(entry: FileEntry, onBack: () -> Unit) {
             }
         }
     }
+}
+
+/** All images in the same folder as [entry], sorted by name, with [entry] guaranteed present. */
+private fun galleryFor(entry: FileEntry): List<FileEntry> {
+    val siblings = runCatching {
+        File(entry.path).parentFile?.listFiles()
+            ?.filter { it.isFile && it.extension.lowercase(Locale.ROOT) in IMAGE_EXTS }
+            ?.sortedBy { it.name.lowercase(Locale.ROOT) }
+            ?.map { f ->
+                FileEntry(
+                    name = f.name,
+                    path = f.absolutePath,
+                    isDir = false,
+                    size = f.length(),
+                    lastModified = f.lastModified(),
+                )
+            }
+    }.getOrNull()
+    return if (siblings.isNullOrEmpty() || siblings.none { it.path == entry.path }) listOf(entry) else siblings
 }
 
 @Composable
