@@ -689,7 +689,7 @@ class TransferServer private constructor(context: Context) {
         val collection = MediaStore.Files.getContentUri("external")
         if (isDir) {
             val prefix = path.trimEnd('/') + "/"
-            resolver.delete(collection, "${MediaStore.MediaColumns.DATA} LIKE ?", arrayOf("$prefix%"))
+            resolver.delete(collection, "${MediaStore.MediaColumns.DATA} LIKE ? OR ${MediaStore.MediaColumns.DATA}=?", arrayOf("$prefix%", path))
         } else {
             resolver.delete(collection, "${MediaStore.MediaColumns.DATA}=?", arrayOf(path))
         }
@@ -810,7 +810,11 @@ class TransferServer private constructor(context: Context) {
         val src = resolvePath(srcRaw)
         if (destRaw.isBlank()) error("缺少目标目录")
         val destDir = resolvePath(destRaw)
-        if (!destDir.isDirectory) error("目标不是文件夹")
+        if (!destDir.exists()) {
+            if (!destDir.mkdirs() && !destDir.isDirectory) error("目标目录不存在且无法创建：$destRaw")
+        } else if (!destDir.isDirectory) {
+            error("目标不是文件夹")
+        }
         if (!src.exists() && mediaUriFor(canonicalOf(src)) == null) error("源文件不存在")
         if (src.isDirectory) {
             val srcPath = canonicalOf(src)
@@ -848,7 +852,11 @@ class TransferServer private constructor(context: Context) {
         val src = resolvePath(srcRaw)
         if (destRaw.isBlank()) error("缺少目标目录")
         val destDir = resolvePath(destRaw)
-        if (!destDir.isDirectory) error("目标不是文件夹")
+        if (!destDir.exists()) {
+            if (!destDir.mkdirs() && !destDir.isDirectory) error("目标目录不存在且无法创建：$destRaw")
+        } else if (!destDir.isDirectory) {
+            error("目标不是文件夹")
+        }
         if (!src.exists()) error("源文件不存在")
         val srcPath = canonicalOf(src)
         val destPath = canonicalOf(destDir)
@@ -1094,13 +1102,13 @@ h1{font-size:22px;color:#4fe3c1;margin:0 0 4px;text-align:center}
 <div id="modal" class="modal">
   <div class="sheet">
     <div class="ct" id="mTitle">复制到…</div>
-    <input id="mDest" class="input" placeholder="目标目录，如 Download 或 Pictures/相册" autocomplete="off" spellcheck="false">
+    <input id="mDest" class="input" placeholder="目标目录，如 Download、Pictures/相册（根目录填 .）" autocomplete="off" spellcheck="false">
     <div class="chips" id="mChips">
       <button class="chip" onclick="setDest('Download')">下载</button>
       <button class="chip" onclick="setDest('Pictures')">图片</button>
       <button class="chip" onclick="setDest('Movies')">视频</button>
       <button class="chip" onclick="setDest('Music')">音乐</button>
-      <button class="chip" onclick="setDest(curRel())">当前目录</button>
+      <button class="chip" onclick="setDest(curRel()||'.')">当前目录</button>
     </div>
     <div class="acts">
       <button class="btn ghost" onclick="closeModal()">取消</button>
