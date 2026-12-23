@@ -94,13 +94,14 @@
 | --- | --- |
 | `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` / `READ_MEDIA_AUDIO` | Android 13+ 读取图片、视频、音频分类 |
 | `READ_EXTERNAL_STORAGE`（≤ API 32）/ `WRITE_EXTERNAL_STORAGE`（≤ API 28） | 旧版本读取存储 |
-| `MANAGE_EXTERNAL_STORAGE`（所有文件访问） | Android 11+ 新建目录、重命名、复制、移动、删除任意文件；首页 / 文件列表页会显示引导卡片，点击跳转系统设置开启 |
+| `MANAGE_EXTERNAL_STORAGE`（所有文件访问） | Android 11+ 在存储根目录等受限位置新建、重命名、复制、移动、删除文件（非强制门槛，仅系统实际拒绝写入时才需要） |
 | `REQUEST_INSTALL_PACKAGES` | 安装 APK |
 | `INTERNET` / `ACCESS_WIFI_STATE` | 局域网传文件、获取本机 Wi-Fi IP |
 | `POST_NOTIFICATIONS` | 通知 |
 | `WAKE_LOCK` | 传输时保持唤醒 |
 
-**「所有文件访问」权限引导**：Android 11+ 未开启时，首页与文件列表页顶部会显示红色「开启『所有文件访问』」卡片，点击直接跳到系统的「允许访问所有文件」开关；开启后返回应用卡片自动消失。未开启时点击新建目录 / 重命名 / 复制 / 移动 / 删除会自动弹提示并跳转设置，避免静默失败。
+**关于「所有文件访问」**：应用不做前置校验、首页也不放横幅。所有新建 / 重命名 / 复制 / 移动 / 删除操作直接执行，能写就写（`Download`、`Pictures` 等公共目录无需该权限即可创建和上传）；只有当系统真正拒绝写入时，才在同一处弹出一个紧凑提示框——系统有「所有文件访问」设置页时提供「去设置」按钮，没有该页面时（如小米 HyperOS Wear）直接显示可复制的 ADB 命令：
+`adb shell appops set dev.dworks.apps.anexplorer.pro MANAGE_EXTERNAL_STORAGE allow`
 
 所有功能均在本地完成，**不收集、不上传任何数据**。
 

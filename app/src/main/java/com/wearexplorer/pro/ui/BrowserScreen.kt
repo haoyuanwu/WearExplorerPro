@@ -18,7 +18,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.ViewList
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,8 +43,6 @@ fun BrowserScreen(
     sortMode: SortMode,
     canCreateDir: Boolean,
     gridView: Boolean,
-    allFilesAccess: Boolean = true,
-    onRequestAllFilesAccess: () -> Unit = {},
     onToggleView: () -> Unit,
     onBack: () -> Unit,
     onEntry: (FileEntry) -> Unit,
@@ -73,24 +70,6 @@ fun BrowserScreen(
             if (canCreateDir) FlatChip("新建目录", Icons.Rounded.Add, onClick = onCreateDir)
         }
     }
-    val permissionBanner: @Composable () -> Unit = {
-        if (!allFilesAccess) {
-            FlatCard(
-                onClick = onRequestAllFilesAccess,
-                color = Flat.DangerDim,
-                borderColor = Flat.Danger,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Warning, null, Modifier.size(18.dp), tint = Flat.Danger)
-                    Spacer(Modifier.width(6.dp))
-                    Column {
-                        Text("开启「所有文件访问」", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Flat.Text)
-                        Text("点击前往设置，否则无法新建或管理文件", fontSize = 10.sp, lineHeight = 13.sp, color = Flat.Muted)
-                    }
-                }
-            }
-        }
-    }
     val emptyCard: @Composable () -> Unit = {
         FlatCard {
             Text("空目录", fontSize = 14.sp, color = Flat.Muted)
@@ -103,7 +82,6 @@ fun BrowserScreen(
         FlatGrid(gridState) {
             item(span = { GridItemSpan(3) }) { header() }
             item(span = { GridItemSpan(3) }) { chips() }
-            if (!allFilesAccess) item(span = { GridItemSpan(3) }) { permissionBanner() }
             if (entries.isEmpty()) item(span = { GridItemSpan(3) }) { emptyCard() }
             gridItems(entries, key = { it.path }) { entry ->
                 FileThumbTile(
@@ -118,7 +96,6 @@ fun BrowserScreen(
         FlatList(state, itemSpacing = 5.dp) {
             item { header() }
             item { chips() }
-            if (!allFilesAccess) item { permissionBanner() }
             if (entries.isEmpty()) item { emptyCard() }
             listItems(entries, key = { it.path }) { entry ->
                 FlatCard(

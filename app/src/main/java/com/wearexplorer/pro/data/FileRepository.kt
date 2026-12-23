@@ -54,14 +54,14 @@ object FileRepository {
 
     fun createDir(parent: String, name: String): Result<FileEntry> = runCatching {
         val dir = File(parent, name)
-        if (!dir.exists() && !dir.mkdirs()) error("无法创建目录")
+        if (!dir.exists() && !dir.mkdirs()) error("无法创建目录：无权限")
         FileEntry(name, dir.absolutePath, true, lastModified = System.currentTimeMillis())
     }
 
     fun rename(entry: FileEntry, newName: String): Result<FileEntry> = runCatching {
         val src = File(entry.path)
         val dst = File(src.parentFile, newName)
-        if (!src.renameTo(dst)) error("重命名失败")
+        if (!src.renameTo(dst)) error("重命名失败：无权限或名称无效")
         FileEntry(newName, dst.absolutePath, dst.isDirectory, if (dst.isDirectory) 0 else dst.length(), dst.lastModified())
     }
 
@@ -89,7 +89,7 @@ object FileRepository {
     fun move(entry: FileEntry, destDir: String): Result<FileEntry> = runCatching {
         val src = File(entry.path)
         val dst = File(destDir, uniqueName(destDir, entry.name))
-        if (!src.renameTo(dst)) error("移动失败：跨分区请先复制后删除")
+        if (!src.renameTo(dst)) error("移动失败：无权限或目标不可写")
         FileEntry(dst.name, dst.absolutePath, dst.isDirectory, if (dst.isDirectory) 0 else dst.length(), dst.lastModified())
     }
 
